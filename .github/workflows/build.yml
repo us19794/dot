@@ -25,6 +25,7 @@ jobs:
           gradle-version: 8.9
 
       - name: Build debug APK
+        shell: bash
         run: |
           S=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
           if [ -z "$S" ]; then
@@ -34,7 +35,15 @@ jobs:
           fi
           echo "Android project found in: $(dirname "$S")"
           cd "$(dirname "$S")"
-          gradle assembleDebug --no-daemon
+          gradle assembleDebug --no-daemon --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      - name: Show compile errors
+        if: failure()
+        run: |
+          echo "=== COMPILE ERRORS ==="
+          grep "^e: " build.log | sed 's#file:///home/runner/work/[^/]*/[^/]*/##' | head -30 || true
+          echo "=== GRADLE SUMMARY ==="
+          grep -A4 "What went wrong" build.log | head -20 || true
 
       - uses: actions/upload-artifact@v4
         with:
